@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Anamorphic Sculpture Generator V20</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Anamorphic Sculpture Generator V24</title><style>
 *{box-sizing:border-box;border-radius:2px}
 body{margin:0;height:100vh;display:flex;background:#0c120b;color:#d6d2b0;font:12px/1.4 Consolas,monospace}
 aside{width:310px;flex:none;transition:width .2s,padding .2s;overflow-y:auto;background:#121a10;border-right:1px solid #2b3a26;padding:8px}
@@ -48,7 +48,7 @@ S.splice(1,0,["Quick controls",0,[["b","gen2","Generate"],["h",0,"Scatter"],g('s
 ["h",0,"Picture"],g('thr'),g('inv'),g('mir'),["h",0,"Amount and fit"],g('cnt'),g('jum'),g('fit'),g('fh')].filter(Boolean)])})();
 const fld=([k,id,l,v,h,mn,mx,sp])=>k=='h'?'<div class=qh>'+l+'</div>':k=='p'?'<p class=h id='+id+'>'+l+'</p>':k=='sel'?'<label>'+l+'<select id='+id+'>'+v.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label>':k=='file'?'<label>'+l+'</label><input type=file id='+id+'>':k=='b'?'<button class=s id='+id+'>'+l+'</button>':k=='c'?'<label>'+l+'<input type=checkbox id='+id+'></label>':k=='t'?'<div class=f title="'+(h||'')+'"><label>'+l+'</label><input type=text id='+id+' value="'+v+'" style="width:100%"></div>':mn!==undefined?'<div class=f title="'+(h||'')+'"><label>'+l+'</label><div class=r><input type=range id='+id+'_s min='+mn+' max='+mx+' step='+sp+' value='+v+'><input type=number id='+id+' value='+v+' step=any></div></div>':'<label title="'+(h||'')+'">'+l+'<input type=number id='+id+' value='+v+' step=any></label>';
 const GHP='<details id=ghp open><summary>GitHub access <span id=ghbadge></span></summary><label>Anamorph repo token</label><input type=password id=ghtok placeholder="ghp_... / github_pat_..." autocomplete=off style="width:100%"><p class=h id=ghst>Enter the token to load the object library from GitHub.</p><div id=ghpb></div><button class=s id=ghre>Reload library from GitHub</button><p class=h>The token and library files are cached in this browser; files are only re-downloaded when they change on GitHub (or press Reload). Fine-grained tokens need read access to the Anamorph repo (Contents: read).</p></details>';
-$('side').innerHTML='<b style="color:#c8963c;letter-spacing:.12em">ANAMORPHIC SCULPTURE GEN V20</b><p class=h>1 Library loads from GitHub, then load an image. 2 Set your spot. 3 Press Player view and check the shape. 4 Export.</p>'+GHP+S.map(([t,adv,f])=>(adv?'<details><summary>':'<h3>')+t+(adv?'</summary>':'</h3>')+f.map(x=>fld(x)).join('')+(adv?'</details>':'')).join('')+'<div id=genbar><button id=gen>Generate</button></div><button id=exp class=s>Export</button><button id=cal class=s>Calibration set</button><h3>Objects used</h3><p class=h id=galh>Generate first to see the list.</p><button id=galgo class=s>Apply marks and regenerate</button><div id=gal></div>';
+$('side').innerHTML='<b style="color:#c8963c;letter-spacing:.12em">ANAMORPHIC SCULPTURE GEN V24</b><p class=h>1 Library loads from GitHub, then load an image. 2 Set your spot. 3 Press Player view and check the shape. 4 Export.</p>'+GHP+S.map(([t,adv,f])=>(adv?'<details><summary>':'<h3>')+t+(adv?'</summary>':'</h3>')+f.map(x=>fld(x)).join('')+(adv?'</details>':'')).join('')+'<div id=genbar><button id=gen>Generate</button></div><button id=exp class=s>Export</button><button id=cal class=s>Calibration set</button><h3>Objects used</h3><p class=h id=galh>Generate first to see the list.</p><button id=galgo class=s>Apply marks and regenerate</button><div id=gal></div>';
 S.forEach(([,,f])=>f.forEach(([k,id,,,,mn])=>{if(k=='n'&&mn!==undefined){const sl=$(id+'_s'),nu=$(id);sl.oninput=()=>{nu.value=sl.value};nu.oninput=()=>{sl.value=nu.value}}}));
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const st=t=>$('st').textContent=t;
@@ -354,15 +354,20 @@ function pbInit(){$('ghpb').innerHTML=Object.keys(GH_FILES).map(k=>'<div class=p
 function pbSet(k,loaded,total,state){const e=$('pb_'+k);if(!e)return;e.className='pb'+(state?' '+state:'');const mb=x=>(x/1048576).toFixed(1);
  e.querySelector('.b').style.width=(state=='ok'?100:total?Math.min(100,loaded/total*100):0)+'%';
  e.querySelector('.v').textContent=state=='err'?'failed':state=='ok'?mb(loaded)+' MB done':total?Math.round(loaded/total*100)+'% ('+mb(loaded)+' / '+mb(total)+' MB)':mb(loaded)+' MB'}
-async function readBody(r,total,cb){const t=+r.headers.get('content-length')||total||0;if(!r.body||!r.body.getReader){const b=await r.arrayBuffer();cb(b.byteLength,b.byteLength);return b}
- const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;cb(n,t)}
- const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}return o.buffer}
-async function ghGet(name,cb){cb=cb||(()=>{});
- const H=a=>({headers:{Authorization:'Bearer '+ghTok(),Accept:a}}),base='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO,errs=[];
+async function readBody(r,total,cb,part){part=part||{ch:[],n:0};
+ if(part.n&&r.status!=206){part.ch=[];part.n=0}
+ const cl=+r.headers.get('content-length')||0,t=total||(cl+part.n);
+ if(!r.body||!r.body.getReader){const b=await r.arrayBuffer();cb(b.byteLength,b.byteLength);return b}
+ const rd=r.body.getReader();
+ for(;;){const{done,value}=await rd.read();if(done)break;part.ch.push(value);part.n+=value.length;cb(part.n,t)}
+ if(t&&part.n<t)throw new Error('download cut short at '+part.n+' of '+t+' bytes');
+ const o=new Uint8Array(part.n);let p=0;for(const c of part.ch){o.set(c,p);p+=c.length}return o.buffer}
+async function ghGet1(name,cb,part){cb=cb||(()=>{});
+ const H=a=>({headers:Object.assign({Authorization:'Bearer '+ghTok(),Accept:a},part.n?{Range:'bytes='+part.n+'-'}:{})}),base='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO,errs=[];
  const bad=(r,n)=>r.status==404?n+' not found - usually the token has no access to the '+GH_REPO+' repo':r.status==401?'Unauthorized - check the token':r.status==403?'Forbidden/too large/rate limited (403)':'GitHub error '+r.status;
  // 1) contents API, raw body
  try{const r=await fetch(base+'/contents/'+encodeURIComponent(name)+'?ref='+encodeURIComponent(GH_BRANCH),H('application/vnd.github.raw+json'));
-  if(r.ok)return await readBody(r,ghSizes[name],cb);
+  if(r.ok)return await readBody(r,ghSizes[name],cb,part);
   if(r.status==401||r.status==404)throw new Error(bad(r,name));
   errs.push('contents: '+bad(r,name))}catch(e){if(/Unauthorized|not found/.test(e.message))throw e;errs.push('contents: '+(e.message||'failed'))}
  // 2) look up sha/size from the root listing, then the git blob API (raw)
@@ -370,12 +375,50 @@ async function ghGet(name,cb){cb=cb||(()=>{});
  try{const r=await fetch(base+'/contents/?ref='+encodeURIComponent(GH_BRANCH),H('application/vnd.github+json'));
   if(r.ok){const f=(await r.json()).find(x=>x.name==name);if(f){sha=f.sha;size=f.size;if(f.size>104857600)errs.push(name+' is '+(f.size/1048576).toFixed(0)+' MB - over the 100 MB API limit, split it or use a release asset')}}}catch(e){}
  if(sha){try{const r=await fetch(base+'/git/blobs/'+sha,H('application/vnd.github.raw+json'));
-  if(r.ok)return await readBody(r,size,cb);errs.push('blob: '+bad(r,name))}catch(e){errs.push('blob: '+(e.message||'failed'))}}
+  if(r.ok)return await readBody(r,size,cb,part);errs.push('blob: '+bad(r,name))}catch(e){errs.push('blob: '+(e.message||'failed'))}}
  // 3) raw.githubusercontent.com with the token
- try{const r=await fetch('https://raw.githubusercontent.com/'+GH_OWNER+'/'+GH_REPO+'/'+GH_BRANCH+'/'+encodeURIComponent(name),{headers:{Authorization:'Bearer '+ghTok()}});
-  if(r.ok)return await readBody(r,size,cb);errs.push('raw: '+bad(r,name))}catch(e){errs.push('raw: '+(e.message||'failed'))}
+ try{const r=await fetch('https://raw.githubusercontent.com/'+GH_OWNER+'/'+GH_REPO+'/'+GH_BRANCH+'/'+encodeURIComponent(name),{headers:Object.assign({Authorization:'Bearer '+ghTok()},part.n?{Range:'bytes='+part.n+'-'}:{})});
+  if(r.ok)return await readBody(r,size,cb,part);errs.push('raw: '+bad(r,name))}catch(e){errs.push('raw: '+(e.message||'failed'))}
  throw new Error(name+(size?' ('+(size/1048576).toFixed(1)+' MB)':'')+' failed - '+errs.join(' | '))}
+async function ghChunked(name,cb){cb=cb||(()=>{});
+ const url='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+encodeURIComponent(name)+'?ref='+encodeURIComponent(GH_BRANCH),CH=8*1048576,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ let total=ghSizes[name]||0,n=0;const got=[];
+ const fatal=m=>{const e=new Error(m);e.fatal=true;return e};
+ while(!total||n<total){
+  let ok=false,lastErr;
+  for(let a=0;a<6&&!ok;a++){
+   try{const r=await fetch(url,{headers:{Authorization:'Bearer '+ghTok(),Accept:'application/vnd.github.raw+json',Range:'bytes='+n+'-'+(n+CH-1)}});
+    if(r.status==401)throw fatal('Unauthorized - check the token');
+    if(r.status==404)throw fatal(name+' not found - usually the token has no access to the '+GH_REPO+' repo');
+    if(r.status==416){total=n;ok=true;break}
+    if(r.status==200){const b=await readBody(r,total,cb);return b}
+    if(r.status!=206)throw new Error('GitHub error '+r.status);
+    const b=new Uint8Array(await r.arrayBuffer());
+    if(total&&n+b.length<total&&b.length<CH)throw new Error('short chunk at '+n);
+    got.push(b);n+=b.length;ok=true;cb(n,total||n);
+    if(!total&&b.length<CH)total=n}
+   catch(e){lastErr=e;if(e.fatal)throw e;console.warn('chunk '+n+' of '+name+' attempt '+(a+1)+' failed:',e);await sleep(1000*(a+1))}}
+  if(!ok)throw lastErr}
+ const o=new Uint8Array(n);let p=0;for(const c of got){o.set(c,p);p+=c.length}return o.buffer}
+async function ghGetOld(name,cb){const part={ch:[],n:0},sleep=ms=>new Promise(r=>setTimeout(r,ms));let last;
+ for(let a=0;a<6;a++){
+  try{return await ghGet1(name,cb,part)}
+  catch(e){last=e;console.warn('GitHub download attempt '+(a+1)+' failed for '+name+' at '+part.n+' bytes:',e);
+   if(/Unauthorized|not found/.test(e.message))throw e;
+   if(/416/.test(e.message)){part.ch=[];part.n=0}
+   await sleep(1500*(a+1))}}
+ throw last}
+async function ghGet(name,cb){try{return await ghChunked(name,cb)}catch(e){if(e.fatal)throw e;console.warn('chunked download failed, using fallback routes:',e);return await ghGetOld(name,cb)}}
 const ghSizes={},ghShas={};
+const ghPartNames=nm=>Object.keys(ghSizes).filter(n=>n.startsWith(nm+'.part')&&/^\d{3}$/.test(n.slice(nm.length+5))).sort();
+const ghEffSha=nm=>{const p=ghPartNames(nm);return p.length?p.map(n=>ghShas[n]).join('+'):ghShas[nm]};
+const ghTotal=nm=>{const p=ghPartNames(nm);return p.length?p.reduce((a,n)=>a+(ghSizes[n]||0),0):(ghSizes[nm]||0)};
+async function ghGetParts(nm,cb,pc){const ps=ghPartNames(nm),tot=ghTotal(nm),bufs=[];let done=0;
+ for(const pn of ps){let b=await pc.get(pn,ghShas[pn]);
+  if(!b){const base=done;b=await ghGet(pn,l=>cb(base+l,tot));await pc.put(pn,ghShas[pn],b)}
+  done+=b.byteLength;cb(done,tot);bufs.push(b)}
+ const o=new Uint8Array(done);let p=0;for(const b of bufs){o.set(new Uint8Array(b),p);p+=b.byteLength}return o.buffer}
+
 const dbO=()=>new Promise((res,rej)=>{const q=indexedDB.open('anamorph_lib',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
 const dbGet=async k=>{const d=await dbO();return new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
 const dbPut=async(k,v)=>{const d=await dbO();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})};
@@ -400,12 +443,14 @@ async function ghLoad(force){
   pbInit();let listed=false;const ghFrom={};
   try{const r=await fetch('https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/?ref='+encodeURIComponent(GH_BRANCH),{headers:{Authorization:'Bearer '+ghTok(),Accept:'application/vnd.github+json'}});
    if(r.ok){(await r.json()).forEach(f=>{ghSizes[f.name]=f.size;ghShas[f.name]=f.sha});listed=true}}catch(e){}
-  const get=async k=>{const nm=GH_FILES[k];pbSet(k,0,ghSizes[nm]||0);
+  const pc={get:async(pn,sha)=>{if(force)return null;try{const h=await dbGet(pn);if(h&&h.blob&&h.sha===sha)return await h.blob.arrayBuffer()}catch(e){}return null},put:(pn,sha,b)=>dbPut(pn,{sha,blob:new Blob([b])}).catch(()=>{})};
+  const get=async k=>{const nm=GH_FILES[k];pbSet(k,0,ghTotal(nm));
+   if(ghPartNames(nm).length){try{const b=await ghGetParts(nm,(l,t)=>pbSet(k,l,t),pc);pbSet(k,b.byteLength,b.byteLength,'ok');return b}catch(e){pbSet(k,0,0,'err');throw e}}
    let hit=null;if(!force){try{hit=await dbGet(nm)}catch(e){}}
    if(hit&&hit.blob&&(!listed||(hit.sha&&hit.sha===ghShas[nm]))){try{const b=await hit.blob.arrayBuffer();pbSet(k,b.byteLength,b.byteLength,'ok');$('pb_'+k).querySelector('.v').textContent+=' (cached)';ghFrom[k]=1;return b}catch(e){}}
    try{const b=await ghGet(nm,(l,t)=>pbSet(k,l,t));pbSet(k,b.byteLength,b.byteLength,'ok');if(ghShas[nm])dbPut(nm,{sha:ghShas[nm],blob:new Blob([b])}).catch(()=>{});return b}catch(e){pbSet(k,0,0,'err');throw e}};
   const opt=k=>get(k).catch(e=>{ghWarn.push(e.message);return null}),ghWarn=[];
-  const [lib,msh,txf]=await Promise.all([get('lib'),opt('msh'),opt('txf')]);
+  const lib=await get('lib'),msh=await opt('msh'),txf=await opt('txf');
   MB=msh;TB=txf;GLM.clear();TX.clear();
   applyLib(new TextDecoder().decode(lib));
   ghLoaded=true;
